@@ -1,0 +1,550 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Modelo de Configuração do Sistema
+model Configuracao {
+  id        String   @id @default(cuid())
+  chave     String   @unique
+  valor     String
+  descricao String?
+  tipo      TipoConfiguracao @default(STRING)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("configuracoes")
+}
+
+enum TipoConfiguracao {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+}
+
+// Modelo de Numeração Automática
+model NumeracaoAutomatica {
+  id        String   @id @default(cuid())
+  entidade  String   @unique
+  prefixo   String
+  ano       Int
+  sequencia Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("numeracao_automatica")
+}
+
+// Modelo de Usuário
+model Usuario {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  senha     String
+  perfil    PerfilUsuario @default(USUARIO)
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Permissões específicas
+  permissoes Json?
+
+  // Relacionamentos
+  processosCreated    Processo[]         @relation("ProcessoCriador")
+  pareceres           Parecer[]
+  contratosCreated    Contrato[]         @relation("ContratoCriador")
+  conveniosCreated    Convenio[]         @relation("ConvenioCriador")
+  tcesCreated         Tce[]              @relation("TceCriador")
+  documentosCreated   DocumentoOficial[] @relation("DocumentoCriador")
+  documentosAssinados DocumentoOficial[] @relation("DocumentoAssinante")
+  anexos              Anexo[]
+  alertas             Alerta[]
+  logsAuditoria       LogAuditoria[]
+
+  @@map("usuarios")
+}
+
+enum PerfilUsuario {
+  ADMINISTRADOR
+  CONTROLADOR
+  AUDITOR
+  USUARIO
+}
+
+// Modelo de Processo
+model Processo {
+  id          String        @id @default(cuid())
+  numero      String        @unique
+  tipo        TipoProcesso
+  assunto     String
+  interessado String
+  origem      String
+  status      String @default("EM_ANDAMENTO")
+  prioridade  Prioridade    @default(NORMAL)
+  observacoes String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relacionamentos
+  criadorId String
+  criador   Usuario @relation("ProcessoCriador", fields: [criadorId], references: [id])
+
+  pareceres  Parecer[]
+  contratos  Contrato[]
+  convenios  Convenio[]
+  tces       Tce[]
+  documentos DocumentoOficial[]
+  anexos     Anexo[]
+  historico  HistoricoProcesso[]
+
+  @@map("processos")
+}
+
+enum TipoProcesso {
+  ADMINISTRATIVO
+  LICITACAO
+  CONTRATO
+  CONVENIO
+  PRESTACAO_CONTAS
+  TOMADA_CONTAS
+  AUDITORIA
+  OUTROS
+}
+
+// enum StatusProcesso {
+//   EM_ANDAMENTO
+//   PENDENTE
+//   FINALIZADO
+//   ARQUIVADO
+//   CANCELADO
+// }
+
+enum Prioridade {
+  BAIXA
+  NORMAL
+  ALTA
+  URGENTE
+}
+
+// Modelo de Parecer
+model Parecer {
+  id          String        @id @default(cuid())
+  numero      String        @unique
+  tipo        TipoParecer
+  assunto     String
+  conteudo    String
+  conclusao   ConclusaoParecer?
+  status      StatusParecer @default(EM_ELABORACAO)
+  dataEmissao DateTime?
+  observacoes String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relacionamentos
+  processoId String
+  processo   Processo @relation(fields: [processoId], references: [id])
+  
+  autorId String
+  autor   Usuario @relation(fields: [autorId], references: [id])
+
+  anexos Anexo[]
+
+  @@map("pareceres")
+}
+
+enum TipoParecer {
+  JURIDICO
+  TECNICO
+  CONTABIL
+  ADMINISTRATIVO
+  AUDITORIA
+}
+
+enum StatusParecer {
+  EM_ELABORACAO
+  REVISAO
+  FINALIZADO
+  CANCELADO
+}
+
+enum ConclusaoParecer {
+  FAVORAVEL
+  DESFAVORAVEL
+  FAVORAVEL_COM_RESSALVAS
+  INCONCLUSIVO
+}
+
+// Modelo de Contrato
+model Contrato {
+  id              String         @id @default(cuid())
+  numero          String         @unique
+  objeto          String
+  contratado      String
+  cnpjContratado  String
+  valor           Decimal        @db.Decimal(15, 2)
+  dataAssinatura  DateTime
+  dataVencimento  DateTime
+  status          StatusContrato @default(ATIVO)
+  observacoes     String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  // Relacionamentos
+  processoId String
+  processo   Processo @relation(fields: [processoId], references: [id])
+  
+  criadorId String
+  criador   Usuario @relation("ContratoCriador", fields: [criadorId], references: [id])
+
+  empenhos Empenho[]
+  anexos   Anexo[]
+
+  @@map("contratos")
+}
+
+enum StatusContrato {
+  ATIVO
+  SUSPENSO
+  ENCERRADO
+  RESCINDIDO
+}
+
+// Modelo de Empenho
+model Empenho {
+  id          String   @id @default(cuid())
+  numero      String   @unique
+  valor       Decimal  @db.Decimal(15, 2)
+  dataEmpenho DateTime
+  descricao   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  contratoId String
+  contrato   Contrato @relation(fields: [contratoId], references: [id])
+
+  @@map("empenhos")
+}
+
+// Modelo de Convênio
+model Convenio {
+  id              String          @id @default(cuid())
+  numero          String          @unique
+  objeto          String
+  convenente      String
+  cnpjConvenente  String
+  valor           Decimal         @db.Decimal(15, 2)
+  dataAssinatura  DateTime
+  dataVencimento  DateTime
+  responsavel     String
+  status          StatusConvenio  @default(ATIVO)
+  observacoes     String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  // Relacionamentos
+  processoId String
+  processo   Processo @relation(fields: [processoId], references: [id])
+  
+  criadorId String
+  criador   Usuario @relation("ConvenioCriador", fields: [criadorId], references: [id])
+
+  prestacoesContas PrestacaoContas[]
+  anexos           Anexo[]
+
+  @@map("convenios")
+}
+
+enum StatusConvenio {
+  ATIVO
+  SUSPENSO
+  ENCERRADO
+  INADIMPLENTE
+}
+
+// Modelo de Prestação de Contas
+model PrestacaoContas {
+  id            String                @id @default(cuid())
+  periodo       String
+  valor         Decimal               @db.Decimal(15, 2)
+  dataVencimento DateTime
+  dataRecebimento DateTime?
+  status        StatusPrestacaoContas @default(PENDENTE)
+  observacoes   String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  // Relacionamentos
+  convenioId String
+  convenio   Convenio @relation(fields: [convenioId], references: [id])
+
+  anexos Anexo[]
+
+  @@map("prestacoes_contas")
+}
+
+enum StatusPrestacaoContas {
+  PENDENTE
+  RECEBIDA
+  APROVADA
+  REJEITADA
+  EM_ANALISE
+}
+
+// Modelo de TCE (Tomada de Contas Especial)
+model Tce {
+  id            String    @id @default(cuid())
+  numero        String    @unique
+  tipo          TipoTce
+  responsavel   String
+  cpfResponsavel String
+  valorDano     Decimal   @db.Decimal(15, 2)
+  dataFato      DateTime
+  dataInstauracao DateTime
+  prazoDefesa   DateTime
+  status        StatusTce @default(INSTAURADO)
+  observacoes   String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relacionamentos
+  processoId String
+  processo   Processo @relation(fields: [processoId], references: [id])
+  
+  criadorId String
+  criador   Usuario @relation("TceCriador", fields: [criadorId], references: [id])
+
+  anexos Anexo[]
+
+  @@map("tces")
+}
+
+enum TipoTce {
+  DANO_ERARIO
+  DESAPARECIMENTO_BENS
+  PRESTACAO_CONTAS_NAO_COMPROVADA
+  OUTROS
+}
+
+enum StatusTce {
+  INSTAURADO
+  EM_DEFESA
+  EM_JULGAMENTO
+  JULGADO
+  ARQUIVADO
+}
+
+// Modelo de Documento Oficial
+model DocumentoOficial {
+  id              String            @id @default(cuid())
+  numero          String            @unique
+  tipo            TipoDocumento
+  titulo          String
+  conteudo        String
+  destinatario    String?
+  status          StatusDocumento   @default(RASCUNHO)
+  dataAssinatura  DateTime?
+  dataEnvio       DateTime?
+  urgente         Boolean           @default(false)
+  observacoes     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // Relacionamentos
+  processoId String?
+  processo   Processo? @relation(fields: [processoId], references: [id])
+  
+  criadorId String
+  criador   Usuario @relation("DocumentoCriador", fields: [criadorId], references: [id])
+  
+  assinanteId String?
+  assinante   Usuario? @relation("DocumentoAssinante", fields: [assinanteId], references: [id])
+
+  anexos Anexo[]
+
+  @@map("documentos_oficiais")
+}
+
+enum TipoDocumento {
+  OFICIO
+  MEMORANDO
+  RELATORIO
+  PARECER_TECNICO
+  NOTIFICACAO
+  OUTROS
+}
+
+enum StatusDocumento {
+  RASCUNHO
+  PENDENTE_ASSINATURA
+  ASSINADO
+  ENVIADO
+  CANCELADO
+}
+
+// Modelo de Anexo
+model Anexo {
+  id          String      @id @default(cuid())
+  nomeOriginal String
+  nomeArquivo String      @unique
+  caminho     String
+  tamanho     Int
+  tipo        String
+  descricao   String?
+  entidade    TipoEntidade
+  entidadeId  String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Relacionamentos
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  // Relacionamentos opcionais baseados na entidade
+  processo         Processo?         @relation(fields: [entidadeId], references: [id])
+  parecer          Parecer?          @relation(fields: [entidadeId], references: [id])
+  contrato         Contrato?         @relation(fields: [entidadeId], references: [id])
+  convenio         Convenio?         @relation(fields: [entidadeId], references: [id])
+  prestacaoContas  PrestacaoContas?  @relation(fields: [entidadeId], references: [id])
+  tce              Tce?              @relation(fields: [entidadeId], references: [id])
+  documentoOficial DocumentoOficial? @relation(fields: [entidadeId], references: [id])
+
+  @@map("anexos")
+}
+
+enum TipoEntidade {
+  PROCESSO
+  PARECER
+  CONTRATO
+  CONVENIO
+  PRESTACAO_CONTAS
+  TCE
+  DOCUMENTO_OFICIAL
+}
+
+// Modelo de Alerta
+model Alerta {
+  id          String         @id @default(cuid())
+  tipo        TipoAlerta
+  titulo      String
+  mensagem    String
+  prioridade  PrioridadeAlerta @default(NORMAL)
+  lido        Boolean        @default(false)
+  ativo       Boolean        @default(true)
+  dataExpiracao DateTime?
+  entidade    TipoEntidade?
+  entidadeId  String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  // Relacionamentos
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@map("alertas")
+}
+
+enum TipoAlerta {
+  PRAZO_VENCIMENTO
+  DOCUMENTO_PENDENTE
+  PROCESSO_ATRASADO
+  PRESTACAO_CONTAS_VENCIDA
+  TCE_PRAZO_DEFESA
+  SISTEMA
+  OUTROS
+}
+
+enum PrioridadeAlerta {
+  BAIXA
+  NORMAL
+  ALTA
+  CRITICA
+}
+
+// Modelo de Histórico de Processo
+model HistoricoProcesso {
+  id        String   @id @default(cuid())
+  acao      String
+  descricao String
+  dadosAnteriores Json?
+  dadosNovos Json?
+  createdAt DateTime @default(now())
+
+  // Relacionamentos
+  processoId String
+  processo   Processo @relation(fields: [processoId], references: [id])
+  
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@map("historico_processos")
+}
+
+// Modelo de Log de Auditoria
+model LogAuditoria {
+  id        String   @id @default(cuid())
+  acao      String
+  tabela    String
+  registroId String?
+  dadosAnteriores Json?
+  dadosNovos Json?
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  // Relacionamentos
+  usuarioId String?
+  usuario   Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@map("logs_auditoria")
+}
+
+// Modelo de Origem de Processo
+model OrigemProcesso {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("origens_processo")
+}
+
+// Modelo de Legislação
+model Legislacao {
+  id        String   @id @default(cuid())
+  descricao String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("legislacoes")
+}
+
+// Modelo de Fiscal
+model Fiscal {
+  id        String   @id @default(cuid())
+  nome      String
+  cargo     String
+  matricula String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("fiscais")
+}
+
+// Modelo de Modalidade de Licitação
+model ModalidadeLicitacao {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("modalidades_licitacao")
+}

@@ -1,0 +1,175 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Modelo de Configuração do Sistema
+model Configuracao {
+  id        String   @id @default(cuid())
+  chave     String   @unique
+  valor     String
+  descricao String?
+  tipo      String   @default("STRING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("configuracoes")
+}
+
+// Modelo de Usuário
+model Usuario {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  senha     String
+  perfil    String   @default("USUARIO")
+  setor     String?
+  ativo     Boolean  @default(true)
+  // Campos para controle de aprovação
+  aprovado  Boolean  @default(false)
+  dataAprovacao DateTime?
+  aprovadoPorId String?
+  aprovadoPor   Usuario? @relation("UsuarioAprovacao", fields: [aprovadoPorId], references: [id])
+  usuariosAprovados Usuario[] @relation("UsuarioAprovacao")
+  motivoRejeicao String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  processos Processo[]
+
+  @@map("usuarios")
+}
+
+// Modelo de Origem de Processo
+model OrigemProcesso {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("origens_processo")
+}
+
+// Modelo de Legislação
+model Legislacao {
+  id        String   @id @default(cuid())
+  descricao String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("legislacoes")
+}
+
+// Modelo de Fiscal
+model Fiscal {
+  id        String   @id @default(cuid())
+  nome      String
+  cargo     String
+  matricula String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("fiscais")
+}
+
+// Modelo de Modalidade de Licitação
+model ModalidadeLicitacao {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("modalidades_licitacao")
+}
+
+// Modelo de Responsável
+model Responsavel {
+  id        String   @id @default(cuid())
+  nome      String
+  funcao    String
+  matricula String   @unique
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("responsaveis")
+}
+
+// Modelo de Secretaria
+model Secretaria {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  processos ProcessoSecretaria[]
+
+  @@map("secretarias")
+}
+
+// Modelo de Numeração Automática
+model NumeracaoAutomatica {
+  id        String   @id @default(cuid())
+  entidade  String   @unique
+  prefixo   String
+  ano       Int
+  sequencia Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("numeracao_automatica")
+}
+
+// Modelo de Processo
+model Processo {
+  id          String   @id @default(cuid())
+  numero      String   @unique
+  ano         Int
+  objeto      String
+  setor       String
+  origem      String?
+  status      String   @default("ABERTO")
+  observacoes String?
+  dataAbertura DateTime @default(now())
+  dataLimite  DateTime?
+  tipoProcesso String?
+  modalidadeLicitacao String?
+  numeroLicitacao String?
+  valorMedio  String?
+  fiscaisDesignados String?
+  checklistPreparatorio String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  responsavelId String
+  responsavel   Usuario @relation(fields: [responsavelId], references: [id])
+  secretarias   ProcessoSecretaria[]
+
+  @@map("processos")
+}
+
+// Modelo de relacionamento entre Processo e Secretaria (muitos para muitos)
+model ProcessoSecretaria {
+  id          String    @id @default(cuid())
+  processoId  String
+  secretariaId String
+  createdAt   DateTime  @default(now())
+
+  // Relacionamentos
+  processo    Processo  @relation(fields: [processoId], references: [id], onDelete: Cascade)
+  secretaria  Secretaria @relation(fields: [secretariaId], references: [id], onDelete: Cascade)
+
+  @@unique([processoId, secretariaId])
+  @@map("processo_secretarias")
+}

@@ -1,0 +1,41 @@
+// Modelo de Origem de Processo
+model OrigemProcesso {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("origens_processo")
+}
+
+// Modelo de Legislação
+model Legislacao {
+  id        String   @id @default(cuid())
+  descricao String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("legislacoes")
+}
+
+// Modelo de Fiscal
+model Fiscal {
+  id        String   @id @default(cuid())
+  nome      String
+  cargo     String
+  matricula String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("fiscais")
+}
+
+// Modelo de Modalidade de Licitação
+model ModalidadeLicitacao {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("modalidades_licitacao")
+}
