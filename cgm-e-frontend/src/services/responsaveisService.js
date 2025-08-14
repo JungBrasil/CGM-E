@@ -1,6 +1,5 @@
 import axios from 'axios'
-
-const API_URL = 'http://localhost:5000/api'
+import { API_URL, getAuthHeaders } from '../config/api.js'
 
 // Configurar axios com token de desenvolvimento
 axios.defaults.headers.common['Authorization'] = 'Bearer token-acesso-sem-login'

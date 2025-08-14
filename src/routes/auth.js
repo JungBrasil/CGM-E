@@ -11,12 +11,12 @@ const { authMiddleware } = require('../middleware/auth')
 
 const router = express.Router()
 
-// Rate limiting específico para login
+// Rate limiting específico para login (temporariamente relaxado para desenvolvimento)
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 5, // máximo 5 tentativas por IP
+  windowMs: 1 * 60 * 1000, // 1 minuto
+  max: 50, // máximo 50 tentativas por IP
   message: {
-    error: 'Muitas tentativas de login. Tente novamente em 15 minutos.',
+    error: 'Muitas tentativas de login. Tente novamente em 1 minuto.',
     code: 'LOGIN_RATE_LIMIT_EXCEEDED'
   },
   standardHeaders: true,

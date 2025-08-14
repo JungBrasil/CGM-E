@@ -154,7 +154,7 @@ const NovoProcessoForm = ({ onClose, onSubmit, processoParaEditar = null }) => {
         
         // Carregar secretarias ativas
         const secretarias = await secretariasService.getSecretariasAtivas();
-        setSecretariasDisponiveis(Array.isArray(secretarias) ? secretarias : []);
+        setSecretariasDisponiveis(Array.isArray(secretarias?.data?.secretarias) ? secretarias.data.secretarias : []);
       } catch (error) {
         console.error('Erro ao carregar dados de configurações:', error);
       }
@@ -663,38 +663,60 @@ const NovoProcessoForm = ({ onClose, onSubmit, processoParaEditar = null }) => {
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Secretarias *
                   </label>
-                  <div className="mt-1 border border-gray-300 rounded-md p-3 max-h-40 overflow-y-auto">
-                    {secretariasDisponiveis.length > 0 ? (
-                      secretariasDisponiveis.map((secretaria) => (
-                        <div key={secretaria.id} className="flex items-center mb-2 last:mb-0">
-                          <input
-                            type="checkbox"
-                            id={`secretaria-${secretaria.id}`}
-                            checked={formData.secretarias.includes(secretaria.id)}
-                            onChange={(e) => {
-                              const secretariaId = secretaria.id;
-                              if (e.target.checked) {
-                                setFormData({
-                                  ...formData,
-                                  secretarias: [...formData.secretarias, secretariaId]
-                                });
-                              } else {
-                                setFormData({
-                                  ...formData,
-                                  secretarias: formData.secretarias.filter(id => id !== secretariaId)
-                                });
-                              }
-                            }}
-                            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                          />
-                          <label htmlFor={`secretaria-${secretaria.id}`} className="ml-2 text-sm text-gray-700">
-                            {secretaria.nome}
-                          </label>
+                  <div className="mt-1 relative">
+                    <div className="border border-gray-300 rounded-md bg-white shadow-sm">
+                      <div className="p-3">
+                        <div className="text-xs text-gray-500 mb-2">
+                          {formData.secretarias.length > 0 
+                            ? `${formData.secretarias.length} secretaria(s) selecionada(s)`
+                            : 'Nenhuma secretaria selecionada'
+                          }
                         </div>
-                      ))
-                    ) : (
-                      <p className="text-sm text-gray-500">Nenhuma secretaria disponível</p>
-                    )}
+                        <div className="max-h-32 overflow-y-auto border border-gray-200 rounded bg-gray-50 scrollbar-thin scrollbar-thumb-gray-400 scrollbar-track-gray-200">
+                          {secretariasDisponiveis.length > 0 ? (
+                            <div className="p-2 space-y-2">
+                              {secretariasDisponiveis.map((secretaria) => (
+                                <div key={secretaria.id} className="flex items-center p-2 hover:bg-blue-50 rounded transition-colors duration-150">
+                                  <input
+                                    type="checkbox"
+                                    id={`secretaria-${secretaria.id}`}
+                                    checked={formData.secretarias.includes(secretaria.id)}
+                                    onChange={(e) => {
+                                      const secretariaId = secretaria.id;
+                                      if (e.target.checked) {
+                                        setFormData({
+                                          ...formData,
+                                          secretarias: [...formData.secretarias, secretariaId]
+                                        });
+                                      } else {
+                                        setFormData({
+                                          ...formData,
+                                          secretarias: formData.secretarias.filter(id => id !== secretariaId)
+                                        });
+                                      }
+                                    }}
+                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded flex-shrink-0"
+                                  />
+                                  <label htmlFor={`secretaria-${secretaria.id}`} className="ml-3 text-sm text-gray-700 cursor-pointer flex-1">
+                                    {secretaria.nome}
+                                  </label>
+                                  {secretaria.ativo === false && (
+                                    <span className="ml-2 px-2 py-1 text-xs bg-red-100 text-red-800 rounded-full">
+                                      Inativa
+                                    </span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="p-4 text-center">
+                              <p className="text-sm text-gray-500">Nenhuma secretaria disponível</p>
+                              <p className="text-xs text-gray-400 mt-1">Configure secretarias na aba Configurações</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                   {errors.secretarias && (
                     <p className="mt-1 text-sm text-red-600">{errors.secretarias}</p>

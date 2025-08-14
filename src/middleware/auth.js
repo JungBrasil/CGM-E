@@ -8,6 +8,7 @@ const authMiddleware = async (req, res, next) => {
   try {
     // Verificar se o token existe
     const authHeader = req.headers.authorization
+    
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       logSecurity('MISSING_TOKEN', null, req.ip, req.get('User-Agent'))
       throw createAuthError('Token de acesso não fornecido')
@@ -20,7 +21,7 @@ const authMiddleware = async (req, res, next) => {
     if (process.env.NODE_ENV === 'development' && token === 'token-acesso-sem-login') {
       // Usuário simulado para desenvolvimento
       req.user = {
-        id: 1,
+        id: 'cmebd7olo0000xdxale0j1jco',
         nome: 'Usuário do Sistema',
         email: 'acesso@semlogin.com',
         perfil: 'ADMINISTRADOR',

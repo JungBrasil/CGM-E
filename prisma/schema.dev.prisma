@@ -1,0 +1,172 @@
+// Schema do Prisma para desenvolvimento (SQLite)
+// Para usar: npx prisma migrate dev --schema=prisma/schema.dev.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Modelo de Configuração do Sistema
+model Configuracao {
+  id        String   @id @default(cuid())
+  chave     String   @unique
+  valor     String
+  descricao String?
+  tipo      String   @default("STRING")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("configuracoes")
+}
+
+// Modelo de Usuário
+model Usuario {
+  id        String   @id @default(cuid())
+  nome      String
+  email     String   @unique
+  senha     String
+  perfil    String   @default("USUARIO")
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  processosResponsavel Processo[] @relation("ProcessoResponsavel")
+  auditLogs            AuditLog[]
+
+  @@map("usuarios")
+}
+
+// Modelo de Secretaria
+model Secretaria {
+  id        String   @id @default(cuid())
+  nome      String   @unique
+  sigla     String   @unique
+  ativa     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  processos Processo[]
+
+  @@map("secretarias")
+}
+
+// Modelo de Processo
+model Processo {
+  id             String    @id @default(cuid())
+  numero         String    @unique
+  ano            Int
+  objeto         String
+  setor          String?
+  responsavelId  String
+  secretariaId   String?
+  dataAbertura   DateTime
+  dataLimite     DateTime?
+  status         String    @default("ABERTO")
+  observacoes    String?
+  tipoProcesso   String    @default("ADMINISTRATIVO")
+  valorEstimado  Float?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Relacionamentos
+  responsavel    Usuario      @relation("ProcessoResponsavel", fields: [responsavelId], references: [id])
+  secretaria     Secretaria?  @relation(fields: [secretariaId], references: [id])
+  documentos     Documento[]
+  movimentacoes  Movimentacao[]
+  auditLogs      AuditLog[]
+  dadosLicitatorios DadosLicitatorios?
+
+  @@map("processos")
+}
+
+// Modelo de Dados Licitatórios
+model DadosLicitatorios {
+  id                    String   @id @default(cuid())
+  processoId            String   @unique
+  modalidade            String
+  legislacao            String
+  fiscal                String?
+  valorEstimado         Float?
+  dataPublicacao        DateTime?
+  dataAbertura          DateTime?
+  localAbertura         String?
+  observacoes           String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relacionamentos
+  processo              Processo @relation(fields: [processoId], references: [id], onDelete: Cascade)
+
+  @@map("dados_licitatorios")
+}
+
+// Modelo de Documento
+model Documento {
+  id          String   @id @default(cuid())
+  processoId  String
+  nome        String
+  tipo        String
+  tamanho     Int
+  caminho     String
+  uploadedBy  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  processo    Processo @relation(fields: [processoId], references: [id], onDelete: Cascade)
+
+  @@map("documentos")
+}
+
+// Modelo de Movimentação
+model Movimentacao {
+  id          String   @id @default(cuid())
+  processoId  String
+  tipo        String
+  descricao   String
+  usuarioId   String
+  data        DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  processo    Processo @relation(fields: [processoId], references: [id], onDelete: Cascade)
+
+  @@map("movimentacoes")
+}
+
+// Modelo de Log de Auditoria
+model AuditLog {
+  id          String   @id @default(cuid())
+  usuarioId   String?
+  processoId  String?
+  acao        String
+  detalhes    String?
+  ip          String?
+  userAgent   String?
+  timestamp   DateTime @default(now())
+
+  // Relacionamentos
+  usuario     Usuario?  @relation(fields: [usuarioId], references: [id])
+  processo    Processo? @relation(fields: [processoId], references: [id])
+
+  @@map("audit_logs")
+}
+
+// Modelo de Sessão
+model Sessao {
+  id        String   @id @default(cuid())
+  usuarioId String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("sessoes")
+}

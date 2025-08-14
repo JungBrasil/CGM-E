@@ -26,7 +26,8 @@ const createProcessoValidation = [
     .notEmpty()
     .withMessage('Setor é obrigatório'),
   body('responsavelId')
-    .isUUID()
+    .isLength({ min: 25, max: 25 })
+    .matches(/^[a-z0-9]+$/)
     .withMessage('ID do responsável deve ser válido'),
   body('dataAbertura')
     .isISO8601()
@@ -207,13 +208,10 @@ router.post('/', authorizeModule('processos', 'create'), createProcessoValidatio
     throw createValidationError('Responsável não encontrado ou inativo')
   }
 
-  // Verificar duplicidade de número/ano (NUMERAÇÃO MANUAL)
+  // Verificar duplicidade de número (NUMERAÇÃO MANUAL)
   const existingProcesso = await prisma.processo.findUnique({
     where: {
-      numero_ano: {
-        numero,
-        ano
-      }
+      numero: numero
     }
   })
 

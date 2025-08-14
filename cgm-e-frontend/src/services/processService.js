@@ -1,11 +1,29 @@
 import axios from 'axios'
+import { API_URL, getAuthHeaders } from '../config/api.js'
 
-const API_URL = 'http://localhost:5000/api'
-
-// Configurar axios com token de desenvolvimento
-axios.defaults.headers.common['Authorization'] = 'Bearer token-acesso-sem-login'
+// Configurar axios com headers baseados no ambiente
+axios.defaults.headers.common = {
+  ...axios.defaults.headers.common,
+  ...getAuthHeaders()
+}
 
 export const processService = {
+  // Buscar ID do usuário administrador
+  async getAdminUserId() {
+    try {
+      const response = await axios.get(`${API_URL}/usuarios?perfil=ADMINISTRADOR&limit=1`)
+      if (response.data.success && response.data.data.usuarios.length > 0) {
+        return response.data.data.usuarios[0].id
+      }
+      // Fallback para o UUID do usuário administrador
+      return 'cmebd7olo0000xdxale0j1jco'
+    } catch (error) {
+      console.error('Erro ao buscar admin:', error)
+      // Usar o UUID do usuário administrador
+      return 'cmebd7olo0000xdxale0j1jco'
+    }
+  },
+
   // Criar novo processo
   async createProcess(processData) {
     try {
@@ -25,19 +43,12 @@ export const processService = {
         numero: processData.numero.toString().trim(),
         ano: parseInt(processData.ano) || new Date().getFullYear(),
         objeto: processData.objeto.trim(),
-        setor: processData.setor?.trim() || 'CGM',
-        origem: processData.origem?.trim(),
-        responsavelId: 'cme8z7236000010i3t192h5ge', // ID do usuário administrador criado
-        dataAbertura: processData.dataAbertura || new Date().toISOString(),
+        setor: processData.secretarias && processData.secretarias.length > 0 ? processData.secretarias[0] : 'CGM',
+        responsavelId: processData.responsavelId || await this.getAdminUserId(), // ID do usuário administrador
+        dataAbertura: processData.dataAbertura ? new Date(processData.dataAbertura).toISOString() : new Date().toISOString(),
         dataLimite: processData.dataLimite || null,
         status: processData.status || 'ABERTO',
-        observacoes: processData.observacoesGerais?.trim() || null,
-        tipoProcesso: processData.tipoProcesso,
-        modalidadeLicitacao: processData.modalidadeLicitacao,
-        numeroLicitacao: processData.numeroLicitacao,
-        valorMedio: processData.valorMedio,
-        fiscaisDesignados: processData.fiscaisDesignados ? JSON.stringify(processData.fiscaisDesignados) : null,
-        checklistPreparatorio: processData.checklistPreparatorio ? JSON.stringify(processData.checklistPreparatorio) : null
+        observacoes: processData.observacoesGerais?.trim() || null
       }
       
       console.log('Dados mapeados para envio:', mappedData)
