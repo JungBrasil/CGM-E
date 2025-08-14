@@ -6,7 +6,7 @@ const prisma = new PrismaClient();
 async function testLogin() {
   try {
     const email = 'admin@cgm.gov.br';
-    const senha = 'admin123';
+    const senha = '123456';
     
     console.log('Testando login com:');
     console.log('Email:', email);

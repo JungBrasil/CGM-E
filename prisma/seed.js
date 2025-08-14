@@ -8,7 +8,19 @@ async function main() {
 
   // Limpar dados existentes (cuidado em produção!)
   console.log('🧹 Limpando dados existentes...')
+  
+  // Deletar na ordem correta para evitar constraint violations
+  await prisma.processoSecretaria.deleteMany()
+  await prisma.processo.deleteMany()
   await prisma.usuario.deleteMany()
+  await prisma.secretaria.deleteMany()
+  await prisma.responsavel.deleteMany()
+  await prisma.modalidadeLicitacao.deleteMany()
+  await prisma.fiscal.deleteMany()
+  await prisma.legislacao.deleteMany()
+  await prisma.origemProcesso.deleteMany()
+  await prisma.numeracaoAutomatica.deleteMany()
+  await prisma.configuracao.deleteMany()
 
   // Criar usuários padrão
   console.log('👥 Criando usuários padrão...')
